@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI CROP RECOMMENDATION — Soil to Crop</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --soil-dark: #1a1208;
+      --soil-brown: #3d2b1a;
+      --soil-mid: #6b4226;
+      --soil-clay: #a0522d;
+      --soil-sand: #c8a97a;
+      --soil-pale: #f5efe6;
+      --green-deep: #1e3a1e;
+      --green-mid: #2d6a2d;
+      --green-bright: #4caf50;
+      --green-light: #a8d5a2;
+      --accent-gold: #d4a843;
+      --accent-rust: #b85c38;
+      --text-primary: #f5efe6;
+      --text-muted: #b8a898;
+      --card-bg: rgba(61, 43, 26, 0.55);
+      --card-border: rgba(200, 169, 122, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--soil-dark);
+      color: var(--text-primary);
+      font-family: 'Outfit', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 0%, rgba(107, 66, 38, 0.35) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 50% at 80% 100%, rgba(30, 58, 30, 0.4) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 40% at 60% 40%, rgba(45, 106, 45, 0.1) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .logo-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--soil-clay), var(--accent-gold));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-text {
+      font-family: 'DM Serif Display', serif;
+      font-size: 26px;
+      color: var(--soil-sand);
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 400;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--accent-gold);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 300;
+      max-width: 500px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* ── Pipeline stepper ── */
+    .pipeline {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 40px;
+    }
+
+    .step-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--text-muted);
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    .step-pill.active {
+      color: var(--accent-gold);
+      border-color: rgba(212, 168, 67, 0.5);
+      background: rgba(212, 168, 67, 0.08);
+    }
+
+    .step-pill.done {
+      color: var(--green-light);
+      border-color: rgba(168, 213, 162, 0.4);
+      background: rgba(45, 106, 45, 0.15);
+    }
+
+    .step-arrow {
+      color: var(--text-muted);
+      font-size: 18px;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* ── Section cards ── */
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 32px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      font-weight: 400;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    /* ── Upload zone ── */
+    .drop-zone {
+      border: 1.5px dashed rgba(200, 169, 122, 0.35);
+      border-radius: 16px;
+      padding: 44px 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: rgba(26, 18, 8, 0.4);
+    }
+
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--accent-gold);
+      background: rgba(212, 168, 67, 0.05);
+    }
+
+    .drop-zone h3 {
+      font-size: 17px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .drop-zone p {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    .browse-btn {
+      display: inline-block;
+      background: var(--accent-gold);
+      color: var(--soil-dark);
+      padding: 9px 24px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .browse-btn:hover {
+      background: var(--soil-sand);
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    /* ── Image preview ── */
+    .preview-row {
+      display: none;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .preview-row.show {
+      display: flex;
+    }
+
+    .preview-img {
+      width: 100px;
+      height: 100px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--card-border);
+      flex-shrink: 0;
+    }
+
+    .preview-info {
+      flex: 1;
+    }
+
+    .preview-info h4 {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 3px;
+    }
+
+    .preview-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .remove-btn {
+      background: none;
+      border: 1px solid rgba(200, 169, 122, 0.25);
+      color: var(--text-muted);
+      padding: 5px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: 'Outfit', sans-serif;
+      transition: all 0.2s;
+    }
+
+    .remove-btn:hover {
+      border-color: var(--accent-rust);
+      color: var(--accent-rust);
+    }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--green-mid), var(--green-deep));
+      border: 1px solid rgba(76, 175, 80, 0.3);
+      color: var(--green-light);
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(45, 106, 45, 0.35);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-gold {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, rgba(212, 168, 67, 0.2), rgba(212, 168, 67, 0.08));
+      border: 1.5px solid var(--accent-gold);
+      color: var(--accent-gold);
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: rgba(212, 168, 67, 0.18);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(212, 168, 67, 0.2);
+    }
+
+    .btn-gold:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-outline {
+      background: none;
+      border: 1px solid rgba(200, 169, 122, 0.3);
+      color: var(--text-muted);
+      padding: 9px 20px;
+      border-radius: 50px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    /* ── Loading ── */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px 0;
+    }
+
+    .loading.show {
+      display: block;
+    }
+
+    .soil-loader {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 20px;
+      position: relative;
+    }
+
+    .soil-loader-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+    }
+
+    .soil-loader-ring:nth-child(1) {
+      border-top-color: var(--accent-gold);
+      animation: spin 1.2s linear infinite;
+    }
+
+    .soil-loader-ring:nth-child(2) {
+      inset: 8px;
+      border-top-color: var(--green-bright);
+      animation: spin 1.8s linear infinite reverse;
+    }
+
+    .soil-loader-ring:nth-child(3) {
+      inset: 16px;
+      border-top-color: var(--accent-rust);
+      animation: spin 2.4s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading h3 {
+      font-size: 17px;
+      font-weight: 400;
+      margin-bottom: 8px;
+    }
+
+    .loading-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 12px;
+    }
+
+    .loading-step {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      opacity: 0;
+      animation: fadeStep 0.5s forwards;
+    }
+
+    .loading-step:nth-child(1) {
+      animation-delay: 0.5s;
+    }
+
+    .loading-step:nth-child(2) {
+      animation-delay: 1.5s;
+    }
+
+    .loading-step:nth-child(3) {
+      animation-delay: 2.8s;
+    }
+
+    .loading-step:nth-child(4) {
+      animation-delay: 4.0s;
+    }
+
+    @keyframes fadeStep {
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ── Soil results strip ── */
+    .soil-strip {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .soil-strip.show {
+      display: grid;
+    }
+
+    .soil-mini {
+      background: rgba(26, 18, 8, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+
+    .soil-mini:hover {
+      border-color: rgba(200, 169, 122, 0.4);
+    }
+
+    .soil-mini-icon {
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+
+    .soil-mini-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .soil-mini-val {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      color: var(--text-primary);
+    }
+
+    .soil-mini-unit {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .soil-mini.npk .soil-mini-val {
+      font-size: 13px;
+    }
+
+    /* ── Transfer banner ── */
+    .transfer-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(45, 106, 45, 0.2), rgba(212, 168, 67, 0.08));
+      border: 1px solid rgba(168, 213, 162, 0.3);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      align-items: center;
+      gap: 14px;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .transfer-banner.show {
+      display: flex;
+    }
+
+    .transfer-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .transfer-text {
+      flex: 1;
+    }
+
+    .transfer-text strong {
+      display: block;
+      font-size: 15px;
+      color: var(--green-light);
+      margin-bottom: 3px;
+    }
+
+    .transfer-text span {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .transfer-check {
+      font-size: 20px;
+      color: var(--green-bright);
+    }
+
+    /* ── Farm inputs ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-grid.three {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .field input,
+    .field select {
+      background: rgba(26, 18, 8, 0.6);
+      border: 1px solid rgba(200, 169, 122, 0.2);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-family: 'Outfit', sans-serif;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .field select option {
+      background: #2a1d12;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field.auto-filled input,
+    .field.auto-filled select {
+      border-color: rgba(168, 213, 162, 0.4);
+      background: rgba(45, 106, 45, 0.12);
+    }
+
+    .auto-badge {
+      font-size: 10px;
+      color: var(--green-light);
+      font-family: 'DM Mono', monospace;
+      background: rgba(45, 106, 45, 0.25);
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin-left: 6px;
+    }
+
+    .section-divider {
+      grid-column: 1 / -1;
+      border: none;
+      border-top: 1px solid rgba(200, 169, 122, 0.1);
+      margin: 4px 0;
+    }
+
+    /* ── Crop results ── */
+    .crop-results {
+      display: none;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .crop-results.show {
+      display: block;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result-header h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 26px;
+      font-weight: 400;
+    }
+
+    .context-pill {
+      font-size: 11px;
+      background: rgba(212, 168, 67, 0.1);
+      color: var(--accent-gold);
+      border: 1px solid rgba(212, 168, 67, 0.3);
+      border-radius: 20px;
+      padding: 3px 12px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .season-info {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .season-info strong {
+      color: var(--text-primary);
+    }
+
+    /* Crop cards */
+    .crop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .crop-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .crop-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(200, 169, 122, 0.4);
+    }
+
+    .crop-card.top {
+      border-color: rgba(76, 175, 80, 0.4);
+      background: linear-gradient(135deg, var(--card-bg) 70%, rgba(45, 106, 45, 0.15));
+    }
+
+    .crop-card:nth-child(1) {
+      animation-delay: 0.05s;
+    }
+
+    .crop-card:nth-child(2) {
+      animation-delay: 0.12s;
+    }
+
+    .crop-card:nth-child(3) {
+      animation-delay: 0.19s;
+    }
+
+    .crop-card:nth-child(4) {
+      animation-delay: 0.26s;
+    }
+
+    .top-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--green-mid);
+      color: var(--green-light);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .crop-emoji {
+      font-size: 32px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .crop-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+      margin-bottom: 3px;
+    }
+
+    .crop-variety {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-bottom: 12px;
+    }
+
+    .score-track {
+      height: 4px;
+      background: rgba(200, 169, 122, 0.15);
+      border-radius: 2px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .score-fill {
+      height: 100%;
+      background: var(--green-bright);
+      border-radius: 2px;
+      transition: width 1s cubic-bezier(0.23, 1, 0.32, 1);
+      width: 0;
+    }
+
+    .crop-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 11px;
+    }
+
+    .tag {
+      font-size: 10px;
+      background: rgba(200, 169, 122, 0.1);
+      border: 1px solid rgba(200, 169, 122, 0.15);
+      color: var(--text-muted);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .tag.warn {
+      background: rgba(184, 92, 56, 0.15);
+      border-color: rgba(184, 92, 56, 0.3);
+      color: #e8a080;
+    }
+
+    .crop-reason {
+      font-size: 12px;
+      color: rgba(245, 239, 230, 0.7);
+      line-height: 1.6;
+    }
+
+    .crop-yield {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    .crop-yield strong {
+      color: var(--accent-gold);
+    }
+
+    /* AI advice */
+    .advice-card {
+      background: linear-gradient(135deg, rgba(30, 58, 30, 0.6), rgba(61, 43, 26, 0.4));
+      border: 1px solid rgba(76, 175, 80, 0.25);
+      border-radius: 16px;
+      padding: 26px;
+      animation: fadeUp 0.5s 0.3s ease both;
+    }
+
+    .advice-card .advice-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .advice-card p {
+      font-size: 14px;
+      line-height: 1.8;
+      color: rgba(245, 239, 230, 0.85);
+      white-space: pre-wrap;
+    }
+
+    /* Error */
+    .error-msg {
+      display: none;
+      background: rgba(184, 92, 56, 0.12);
+      border: 1px solid rgba(184, 92, 56, 0.35);
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: #e8a080;
+      font-size: 13px;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    /* Disclaimer */
+    .disclaimer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 24px;
+      line-height: 1.6;
+      padding: 0 16px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    @media (max-width: 600px) {
+
+      .form-grid,
+      .form-grid.three {
+        grid-template-columns: 1fr;
+      }
+
+      .field.full {
+        grid-column: 1;
+      }
+
+      .soil-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .pipeline {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .step-arrow {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header>
+      <div class="logo-mark">
+        <div class="logo-icon">🌾</div>
+        <div class="logo-text">FarmSense AI</div>
+      </div>
+      <h1>Soil to <em>crop</em>,<br>in one flow</h1>
+      <p class="subtitle">Upload a soil photo → AI reads your soil → Instantly recommends the best crops for your
+        conditions.</p>
+    </header>
+
+    <!-- Pipeline stepper -->
+    <div class="pipeline">
+      <div class="step-pill active" id="step1pill"><span class="step-dot"></span> Soil photo</div>
+      <div class="step-arrow">→</div>
+      <div class="step-pill" id="step2pill"><span class="step-dot"></span> Soil analysis</div>
+      <div class="step-arrow">→</div>
+      <div class="step-pill" id="step3pill"><span class="step-dot"></span> Location & season</div>
+      <div class="step-arrow">→</div>
+      <div class="step-pill" id="step4pill"><span class="step-dot"></span> Crop recommendations</div>
+    </div>
+
+    <!-- ── STEP 1: Upload soil image ── -->
+    <div class="section-card" id="uploadCard">
+      <div class="section-title">📷 Step 1 — Upload soil photo</div>
+      <p class="section-sub">A close-up photo of your bare soil. The AI reads moisture, pH, NPK nutrients, and texture
+        directly from the image.</p>
+
+      <div class="drop-zone" id="dropZone">
+        <div style="font-size:40px;margin-bottom:14px;">🪴</div>
+        <h3>Drop your soil photo here</h3>
+        <p>Works best with close-up, well-lit images of bare topsoil</p>
+        <label class="browse-btn" for="fileInput">Choose image</label>
+        <input type="file" id="fileInput" accept="image/*">
+      </div>
+
+      <div class="preview-row" id="previewRow">
+        <img class="preview-img" id="previewImg" src="" alt="Soil preview">
+        <div class="preview-info">
+          <h4 id="previewName">soil_sample.jpg</h4>
+          <p id="previewSize">—</p>
+          <p style="margin-top:5px;font-size:12px;color:var(--green-light)">✓ Ready for analysis</p>
+        </div>
+        <button class="remove-btn" id="removeBtn">Remove</button>
+      </div>
+
+      <div class="error-msg" id="uploadError"></div>
+
+      <div class="loading" id="soilLoading">
+        <div class="soil-loader">
+          <div class="soil-loader-ring"></div>
+          <div class="soil-loader-ring"></div>
+          <div class="soil-loader-ring"></div>
+        </div>
+        <h3>Analysing soil sample…</h3>
+        <div class="loading-steps">
+          <div class="loading-step">▸ Reading spectral colour channels…</div>
+          <div class="loading-step">▸ Estimating moisture from surface reflectance…</div>
+          <div class="loading-step">▸ Inferring nutrient signatures…</div>
+          <div class="loading-step">▸ Transferring data to crop advisor…</div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <button class="btn-primary" id="analyzeBtn" style="display:none" onclick="analyzeSoil()">
+          🔬 Analyse Soil
+        </button>
+      </div>
+    </div>
+
+    <!-- ── STEP 2+3: Soil results + Farm details ── -->
+    <div class="section-card" id="advisorCard" style="display:none">
+      <div class="section-title">🌱 Step 2 — Confirm details & get crop advice</div>
+      <p class="section-sub">Soil data auto-filled from your photo. Review, adjust if needed, then add your location and
+        season.</p>
+
+      <!-- Soil data mini cards -->
+      <div class="soil-strip" id="soilStrip">
+        <div class="soil-mini">
+          <div class="soil-mini-icon">💧</div>
+          <div class="soil-mini-label">Moisture</div>
+          <div class="soil-mini-val" id="sm_moisture">—</div>
+          <div class="soil-mini-unit">%</div>
+        </div>
+        <div class="soil-mini">
+          <div class="soil-mini-icon">⚗️</div>
+          <div class="soil-mini-label">pH</div>
+          <div class="soil-mini-val" id="sm_ph">—</div>
+          <div class="soil-mini-unit">pH units</div>
+        </div>
+        <div class="soil-mini">
+          <div class="soil-mini-icon">🪨</div>
+          <div class="soil-mini-label">Texture</div>
+          <div class="soil-mini-val" id="sm_texture" style="font-size:14px;padding-top:4px">—</div>
+          <div class="soil-mini-unit" id="sm_texture_unit">—</div>
+        </div>
+        <div class="soil-mini npk">
+          <div class="soil-mini-icon">🌿</div>
+          <div class="soil-mini-label">NPK</div>
+          <div class="soil-mini-val" id="sm_npk">—</div>
+          <div class="soil-mini-unit">kg/ha</div>
+        </div>
+      </div>
+
+      <!-- Transfer banner -->
+      <div class="transfer-banner" id="transferBanner">
+        <span class="transfer-icon">⚡</span>
+        <div class="transfer-text">
+          <strong>Soil data transferred to crop advisor</strong>
+          <span id="transferDetail">Moisture, pH, NPK and soil type auto-filled below. Add your location to
+            complete.</span>
+        </div>
+        <span class="transfer-check">✓</span>
+      </div>
+
+      <!-- Farm details form -->
+      <div class="form-grid" style="margin-bottom:20px;">
+        <div class="field">
+          <label>Location / Region</label>
+          <input type="text" id="f_location" placeholder="e.g. Dehradun, Uttarakhand">
+        </div>
+        <div class="field">
+          <label>Month</label>
+          <select id="f_month">
+            <option>January</option>
+            <option>February</option>
+            <option>March</option>
+            <option>April</option>
+            <option>May</option>
+            <option>June</option>
+            <option>July</option>
+            <option>August</option>
+            <option>September</option>
+            <option>October</option>
+            <option>November</option>
+            <option>December</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Climate Type</label>
+          <select id="f_climate">
+            <option value="tropical">Tropical (hot, humid)</option>
+            <option value="subtropical">Subtropical</option>
+            <option value="semi-arid">Semi-arid (dry)</option>
+            <option value="temperate">Temperate (mild)</option>
+            <option value="highland">Highland / hilly</option>
+            <option value="arid">Arid (desert)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Water Source</label>
+          <select id="f_water">
+            <option value="rain-fed">Rain-fed only</option>
+            <option value="irrigation canal">Irrigation canal</option>
+            <option value="borewell">Borewell / tubewell</option>
+            <option value="drip irrigation">Drip irrigation</option>
+            <option value="river">River / stream</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Available Land (acres)</label>
+          <input type="number" id="f_land" placeholder="e.g. 2" value="2" min="0.1" step="0.5">
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- Auto-filled soil fields -->
+        <div class="field auto-filled" id="ff_soiltype">
+          <label>Soil Type <span class="auto-badge">auto</span></label>
+          <select id="f_soilType">
+            <option value="loamy">Loamy</option>
+            <option value="clay">Clay</option>
+            <option value="sandy">Sandy</option>
+            <option value="silty">Silty</option>
+            <option value="black cotton">Black cotton</option>
+            <option value="red laterite">Red laterite</option>
+            <option value="alluvial">Alluvial</option>
+          </select>
+        </div>
+        <div class="field auto-filled" id="ff_ph">
+          <label>Soil pH <span class="auto-badge">auto</span></label>
+          <input type="number" id="f_ph" step="0.1" min="4" max="9">
+        </div>
+        <div class="field auto-filled" id="ff_moisture">
+          <label>Soil Moisture % <span class="auto-badge">auto</span></label>
+          <input type="number" id="f_moisture" step="1" min="0" max="100">
+        </div>
+        <div class="field auto-filled" id="ff_n">
+          <label>Nitrogen N (kg/ha) <span class="auto-badge">auto</span></label>
+          <input type="number" id="f_n" step="1">
+        </div>
+        <div class="field auto-filled" id="ff_p">
+          <label>Phosphorus P (kg/ha) <span class="auto-badge">auto</span></label>
+          <input type="number" id="f_p" step="1">
+        </div>
+        <div class="field auto-filled" id="ff_k">
+          <label>Potassium K (kg/ha) <span class="auto-badge">auto</span></label>
+          <input type="number" id="f_k" step="1">
+        </div>
+      </div>
+
+      <div class="error-msg" id="cropError"></div>
+
+      <div class="loading" id="cropLoading">
+        <div class="soil-loader">
+          <div class="soil-loader-ring"></div>
+          <div class="soil-loader-ring"></div>
+          <div class="soil-loader-ring"></div>
+        </div>
+        <h3>Finding best crops for your soil…</h3>
+        <div class="loading-steps">
+          <div class="loading-step">▸ Matching soil profile to crop requirements…</div>
+          <div class="loading-step">▸ Checking seasonal suitability…</div>
+          <div class="loading-step">▸ Ranking by yield potential…</div>
+          <div class="loading-step">▸ Generating agronomist advice…</div>
+        </div>
+      </div>
+
+      <button class="btn-gold" id="recommendBtn" onclick="getCropRecommendation()">
+        🌾 Get Crop Recommendations
+      </button>
+
+      <p style="text-align:center;margin-top:12px;">
+        <button class="btn-outline" onclick="startOver()">← Analyse a different sample</button>
+      </p>
+    </div>
+
+    <!-- ── STEP 4: Crop results ── -->
+    <div class="section-card crop-results" id="cropResults">
+      <div class="result-header">
+        <h2>Recommended crops</h2>
+        <span class="context-pill" id="ctx_pill">—</span>
+      </div>
+      <p class="season-info" id="ctx_season">Season: — · Sowing window: —</p>
+
+      <div class="crop-grid" id="cropGrid"></div>
+
+      <div class="advice-card">
+        <span class="advice-label">Agronomist AI Advice</span>
+        <p id="adviceText"></p>
+      </div>
+
+      <p class="disclaimer" style="margin-top:20px;">⚠ RGB-based soil analysis provides estimates. For precision
+        agriculture, validate with lab soil testing. Crop suitability depends on many local factors — consult a local
+        agronomist before large-scale planting.</p>
+      <p style="text-align:center;margin-top:16px;"><button class="btn-outline" onclick="startOver()">← Start a new
+          analysis</button></p>
+    </div>
+
+  </div>
+  <script>
+    let imageBase64 = null;
+    let imageFile = null;
+    let soilData = null;
+
+    // ── Month auto-select to current month ──────────────────────
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    document.getElementById('f_month').value = months[new Date().getMonth()];
+
+    // ── Stepper helper ───────────────────────────────────────────
+    function setStep(n) {
+      [1, 2, 3, 4].forEach(i => {
+        const p = document.getElementById('step' + i + 'pill');
+        p.classList.remove('active', 'done');
+        if (i < n) p.classList.add('done');
+        else if (i === n) p.classList.add('active');
+      });
+    }
+
+    // ── Drag & drop ──────────────────────────────────────────────
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) handleFile(f); });
+    fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+    document.getElementById('removeBtn').addEventListener('click', resetUpload);
+
+    function handleFile(file) {
+      imageFile = file;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const url = e.target.result;
+        imageBase64 = url.split(',')[1];
+        document.getElementById('previewImg').src = url;
+        document.getElementById('previewName').textContent = file.name;
+        document.getElementById('previewSize').textContent = (file.size / 1024).toFixed(1) + ' KB · ' + file.type;
+        document.getElementById('previewRow').classList.add('show');
+        document.getElementById('analyzeBtn').style.display = 'flex';
+        document.getElementById('uploadError').classList.remove('show');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetUpload() {
+      imageBase64 = null; imageFile = null;
+      fileInput.value = '';
+      document.getElementById('previewRow').classList.remove('show');
+      document.getElementById('analyzeBtn').style.display = 'none';
+    }
+
+    // ── STEP 1 → STEP 2: Soil analysis ──────────────────────────
+    async function analyzeSoil() {
+      if (!imageBase64) return;
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      document.getElementById('soilLoading').classList.add('show');
+      document.getElementById('uploadError').classList.remove('show');
+      setStep(2);
+
+      const prompt = `You are an expert soil scientist. Analyze this soil image carefully.
+Return ONLY valid JSON (no markdown, no extra text):
+{
+  "moisture": { "value": <0-60 number>, "note": "<brief status>" },
+  "ph": { "value": <4.0-9.0 number>, "note": "<acidic/neutral/alkaline + implication>" },
+  "texture": { "class": "<Sandy|Sandy Loam|Loam|Clay Loam|Clay>", "clay": <0-100>, "silt": <0-100>, "sand": <0-100>, "note": "<drainage info>" },
+  "nutrients": { "N": <10-400 number>, "P": <5-150 number>, "K": <50-500 number>, "note": "<overall status>" },
+  "confidence": "<Low|Moderate|High>",
+  "summary": "<2-3 sentences about what you observe in the soil image>"
+}`;
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 800,
+            messages: [{
+              role: 'user', content: [
+                { type: 'image', source: { type: 'base64', media_type: imageFile.type, data: imageBase64 } },
+                { type: 'text', text: prompt }
+              ]
+            }]
+          })
+        });
+        if (!res.ok) throw new Error('API error ' + res.status);
+        const data = await res.json();
+        const text = data.content.map(b => b.text || '').join('');
+        soilData = JSON.parse(text.replace(/```json|```/g, '').trim());
+        renderSoilAndShowAdvisor(soilData);
+      } catch (err) {
+        document.getElementById('soilLoading').classList.remove('show');
+        btn.disabled = false;
+        setStep(1);
+        const e = document.getElementById('uploadError');
+        e.textContent = 'Soil analysis failed: ' + err.message;
+        e.classList.add('show');
+      }
+    }
+
+    function textureToSoilType(textureClass) {
+      const map = { 'Sandy': 'sandy', 'Sandy Loam': 'sandy', 'Loam': 'loamy', 'Clay Loam': 'clay', 'Clay': 'clay' };
+      return map[textureClass] || 'loamy';
+    }
+
+    function renderSoilAndShowAdvisor(d) {
+      document.getElementById('soilLoading').classList.remove('show');
+      document.getElementById('uploadCard').querySelector('.section-title').textContent = '✓ Step 1 — Soil photo analysed';
+
+      // Mini strip
+      document.getElementById('sm_moisture').textContent = d.moisture.value;
+      document.getElementById('sm_ph').textContent = d.ph.value.toFixed(1);
+      document.getElementById('sm_texture').textContent = d.texture.class;
+      document.getElementById('sm_texture_unit').textContent = `${d.texture.clay}% clay`;
+      document.getElementById('sm_npk').textContent = `N${d.nutrients.N} / P${d.nutrients.P} / K${d.nutrients.K}`;
+      document.getElementById('soilStrip').classList.add('show');
+
+      // Auto-fill advisor fields
+      document.getElementById('f_ph').value = d.ph.value.toFixed(1);
+      document.getElementById('f_moisture').value = d.moisture.value;
+      document.getElementById('f_n').value = d.nutrients.N;
+      document.getElementById('f_p').value = d.nutrients.P;
+      document.getElementById('f_k').value = d.nutrients.K;
+      const soilSel = document.getElementById('f_soilType');
+      const mapped = textureToSoilType(d.texture.class);
+      soilSel.value = mapped;
+
+      // Transfer banner
+      document.getElementById('transferDetail').textContent =
+        `pH ${d.ph.value.toFixed(1)} · Moisture ${d.moisture.value}% · N${d.nutrients.N}/P${d.nutrients.P}/K${d.nutrients.K} kg/ha · ${d.texture.class} soil — all transferred.`;
+      document.getElementById('transferBanner').classList.add('show');
+
+      // Show advisor section
+      document.getElementById('advisorCard').style.display = 'block';
+      document.getElementById('advisorCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setStep(3);
+    }
+
+    // ── STEP 3 → STEP 4: Crop recommendation ────────────────────
+    async function getCropRecommendation() {
+      const location = document.getElementById('f_location').value.trim();
+      if (!location) {
+        const e = document.getElementById('cropError');
+        e.textContent = 'Please enter your location or region to get relevant crop recommendations.';
+        e.classList.add('show');
+        document.getElementById('f_location').focus();
+        return;
+      }
+      document.getElementById('cropError').classList.remove('show');
+
+      const btn = document.getElementById('recommendBtn');
+      btn.disabled = true;
+      document.getElementById('cropLoading').classList.add('show');
+      document.getElementById('cropResults').classList.remove('show');
+      setStep(4);
+
+      const month = document.getElementById('f_month').value;
+      const climate = document.getElementById('f_climate').value;
+      const water = document.getElementById('f_water').value;
+      const land = document.getElementById('f_land').value;
+      const soilType = document.getElementById('f_soilType').value;
+      const ph = document.getElementById('f_ph').value;
+      const moisture = document.getElementById('f_moisture').value;
+      const N = document.getElementById('f_n').value;
+      const P = document.getElementById('f_p').value;
+      const K = document.getElementById('f_k').value;
+
+      const prompt = `You are an expert agronomist AI. A farmer's soil was analysed from a photo. Based on the data below, recommend the best crops.
+
+Location: ${location}
+Month: ${month}
+Climate: ${climate}
+Soil type: ${soilType}
+Soil pH: ${ph}
+Nitrogen (N): ${N} kg/ha
+Phosphorus (P): ${P} kg/ha
+Potassium (K): ${K} kg/ha
+Soil moisture: ${moisture}%
+Land available: ${land} acres
+Water source: ${water}
+${soilData ? `Soil analysis summary: ${soilData.summary}` : ''}
+
+Return ONLY valid JSON, no markdown:
+{
+  "season": "<season name>",
+  "sowing_window": "<ideal sowing period>",
+  "crops": [
+    {
+      "name": "<crop name>",
+      "emoji": "<emoji>",
+      "variety": "<recommended variety>",
+      "suitability": <0-100>,
+      "duration_days": <number>,
+      "water_need": "<Low|Medium|High>",
+      "expected_yield": "<X quintals/acre>",
+      "market_demand": "<High|Medium|Low>",
+      "tags": ["<tag>","<tag>"],
+      "reason": "<2-sentence reason specific to the analysed soil data>",
+      "warning": "<key risk or empty string>"
+    }
+  ],
+  "ai_advice": "<3-4 sentence paragraph of tailored farming advice referencing the actual soil conditions>"
+}
+Return exactly 4 crops ranked by suitability. Reference the specific soil data in your reasoning.`;
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1500,
+            messages: [{ role: 'user', content: prompt }]
+          })
+        });
+        if (!res.ok) throw new Error('API error ' + res.status);
+        const data = await res.json();
+        const text = data.content.map(b => b.text || '').join('');
+        const result = JSON.parse(text.replace(/```json|```/g, '').trim());
+        renderCrops(result, location, month);
+      } catch (err) {
+        document.getElementById('cropLoading').classList.remove('show');
+        btn.disabled = false;
+        setStep(3);
+        const e = document.getElementById('cropError');
+        e.textContent = 'Recommendation failed: ' + err.message;
+        e.classList.add('show');
+      }
+    }
+
+    function renderCrops(data, location, month) {
+      document.getElementById('cropLoading').classList.remove('show');
+      document.getElementById('recommendBtn').disabled = false;
+
+      document.getElementById('ctx_pill').textContent = `${month} · ${location}`;
+      document.getElementById('ctx_season').innerHTML =
+        `Season: <strong>${data.season}</strong> &nbsp;·&nbsp; Sowing window: <strong>${data.sowing_window}</strong>`;
+
+      const grid = document.getElementById('cropGrid');
+      grid.innerHTML = data.crops.map((c, i) => `
+    <div class="crop-card ${i === 0 ? 'top' : ''}">
+      ${i === 0 ? '<span class="top-badge">Top Pick</span>' : ''}
+      <span class="crop-emoji">${c.emoji}</span>
+      <div class="crop-name">${c.name}</div>
+      <div class="crop-variety">${c.variety}</div>
+      <div class="score-track"><div class="score-fill" style="width:${c.suitability}%"></div></div>
+      <div class="crop-tags">
+        <span class="tag">${c.suitability}% match</span>
+        <span class="tag">${c.duration_days}d</span>
+        <span class="tag">${c.water_need} water</span>
+        <span class="tag">Demand: ${c.market_demand}</span>
+        ${c.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+        ${c.warning ? `<span class="tag warn">⚠ ${c.warning}</span>` : ''}
+      </div>
+      <div class="crop-reason">${c.reason}</div>
+      <div class="crop-yield">Expected: <strong>${c.expected_yield}</strong></div>
+    </div>
+  `).join('');
+
+      document.getElementById('adviceText').textContent = data.ai_advice;
+
+      const results = document.getElementById('cropResults');
+      results.classList.add('show');
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function startOver() {
+      soilData = null; imageBase64 = null; imageFile = null;
+      fileInput.value = '';
+      document.getElementById('previewRow').classList.remove('show');
+      document.getElementById('analyzeBtn').style.display = 'none';
+      document.getElementById('soilLoading').classList.remove('show');
+      document.getElementById('cropLoading').classList.remove('show');
+      document.getElementById('soilStrip').classList.remove('show');
+      document.getElementById('transferBanner').classList.remove('show');
+      document.getElementById('advisorCard').style.display = 'none';
+      document.getElementById('cropResults').classList.remove('show');
+      document.getElementById('uploadCard').querySelector('.section-title').textContent = '📷 Step 1 — Upload soil photo';
+      document.getElementById('recommendBtn').disabled = false;
+      setStep(1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+</body>
+
+</html>
